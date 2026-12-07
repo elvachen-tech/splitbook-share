@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf6f1">
+<title>共用記帳本</title>
+<style>
+:root{color-scheme:light;--ink:#3a2c33;--berry:#8e3a68;--line:#eadfd8;--muted:#7a6a72;--paper:#fbf6f1;--card:#fffdfb;--lavender:#f0e7f6;--peach:#fde7d6;--danger:#9e3426}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+body.sheet-open{overflow:hidden}
+header>div,main{max-width:640px;margin:auto}
+header>div{padding:32px 16px 0}
+.header-actions{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.header-actions button{width:auto}
+.header-actions:not(:has(button:not([hidden]))){display:none}
+main{display:grid;gap:12px;padding:12px 16px calc(108px + env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}
+h1{font-size:1.85rem;line-height:1.2;font-weight:720}
+h2{font-size:1.15rem}
+.card{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);min-width:0}
+.hero{padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--card);display:grid;gap:14px}
+.stack{display:grid;gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.tools,.start-actions{display:flex;gap:8px}
+.tools button{flex:1}
+.start-actions .primary{flex:1.5}
+.start-actions .secondary{flex:1}
+.glance{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.metric{border:0}
+.metric.spent{background:var(--lavender)}
+.metric.owed{background:var(--peach)}
+.metric small{display:block}
+.field{display:grid;gap:4px}
+input,select,button{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #e0d2cb;border-radius:12px;background:#fff;color:inherit;max-width:100%}
+input:not([type=checkbox]),select{width:100%;min-height:48px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--berry);margin:0;flex:none}
+input[aria-invalid="true"]{border-color:var(--danger)}
+button{cursor:pointer;font-weight:650;min-height:48px;touch-action:manipulation}
+button.primary{background:var(--berry);color:#fff;border-color:var(--berry)}
+button.secondary{background:var(--card);color:var(--berry);border-color:#e4cfdc}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c46b9a;outline-offset:2px}
+#create-book{min-height:56px;font-size:1.1rem}
+label{display:grid;gap:4px;font-size:.95rem}
+.field-error{color:var(--danger);font-size:.92rem}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:0;min-width:0;padding:8px 12px 12px}
+.share{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--line)}
+.share:last-child{border-bottom:0}
+.share label{flex:1;min-height:48px;display:flex;align-items:center}
+.share input[type=number]{width:128px;flex:none}
+.pin{flex:none;min-height:36px;padding:4px 10px;border-radius:999px;background:var(--lavender);color:var(--berry);border-color:transparent;font-size:.85rem}
+.list{list-style:none;padding:0;margin:0}
+.list li{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.list li:last-child{border-bottom:0}
+.item-top,.who{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.who{justify-content:flex-start;align-items:center;flex-wrap:wrap;font-size:1.2rem;font-weight:750}
+.arrow{color:var(--berry)}
+.transfer-amount{font-size:1.35rem;font-weight:750;margin:4px 0 8px}
+.pay{display:grid;gap:8px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+small,.muted{color:var(--muted)}
+.total{font-size:clamp(1.25rem,5.4vw,1.7rem);font-weight:750;overflow-wrap:anywhere;line-height:1.25;margin-top:4px}
+.chip{background:var(--lavender);padding:6px 10px;border-radius:999px;overflow-wrap:anywhere}
+.error{color:var(--danger)}
+#status,#sheet-status{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+#status.error,#sheet-status.error{border-color:#e7b2ab;color:var(--danger)}
+.offscreen{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.dock{position:fixed;z-index:30;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line)}
+.dock button{width:min(640px,100%);display:block;margin:auto;min-height:54px;font-size:1.15rem;border-radius:14px;box-shadow:0 8px 18px rgba(142,58,104,.22)}
+.sheet{position:fixed;z-index:40;inset:0;overflow:auto;background:var(--paper);padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet-inner{max-width:640px;margin:auto;display:grid;gap:12px}
+#add-member{align-items:end}
+#add-member button{min-height:48px}
+[hidden]{display:none!important;pointer-events:none!important}
+.book-link{width:100%;text-align:left}.book-link small{display:block}.member-row{justify-content:space-between}.member-row button{padding:4px 12px}#back-home{margin-bottom:8px}#fx-preview{margin:0}
+.book-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}.book-link{overflow-wrap:anywhere}.remove-action{color:var(--danger)}
+</style>
+</head>
+<body>
+<header><div><div class="header-actions"><button type="button" id="back-home" hidden>← 帳本首頁</button><button type="button" class="secondary" id="share-book" hidden>分享帳本</button></div><h1 id="page-title">共用記帳本</h1></div></header>
+<main>
+<section id="library" class="card stack" hidden>
+<h2>我的帳本</h2><div id="books" class="stack"></div>
+<div class="tools">
+<button type="button" id="export">匯出備份</button>
+<button type="button" id="import-bar">匯入備份</button>
+<button type="button" id="show-new-book">＋ 新增帳本</button>
+</div>
+</section>
+<form id="new-book" class="hero" novalidate>
+<div class="field">
+<label for="book-title">帳本名稱</label>
+<input id="book-title" name="title" maxlength="60" placeholder="例如：朋友週末出遊" autocomplete="off" aria-describedby="title-error">
+<p id="title-error" class="field-error" hidden>請輸入帳本名稱</p>
+</div>
+<label>幣別<select name="currency"><option>TWD</option><option>JPY</option><option>KRW</option><option>USD</option><option>EUR</option><option>HKD</option><option>GBP</option><option>CNY</option><option>THB</option></select></label>
+<div class="start-actions">
+<button class="primary" type="submit" id="create-book">建立帳本</button>
+
+</div>
+<p class="muted">帳本幣別用於分攤與結算，每筆支出可選不同的付款幣別。</p>
+</form>
+<input id="file" class="offscreen" type="file" accept=".json,application/json" tabindex="-1">
+<p id="status" role="status" hidden></p>
+<div id="book" hidden>
+<div id="home-sections" class="stack">
+<div class="glance">
+<section class="card metric spent"><small>總支出</small><p id="total" class="total"></p></section>
+<section class="card metric owed"><small>還要轉多少</small><p id="owed" class="total"></p></section>
+</div>
+<section id="members-section" class="card stack">
+<h2>成員</h2>
+<div id="members" class="row"></div>
+<form id="add-member"><div class="row"><label class="grow">成員名稱<input name="name" required maxlength="40" placeholder="例如：小明" autocomplete="off"></label><button>加入</button></div></form>
+</section>
+<section id="recent-section" class="card"><h2>最近支出</h2><ul id="expenses" class="list"></ul></section>
+<section class="card stack">
+<h2>建議轉帳</h2>
+<p id="transfer-help" class="muted">依照目前餘額建議的轉帳。金額可以改小，用來記錄部分轉帳。</p>
+<ul id="transfers" class="list"></ul>
+<button type="button" id="copy">複製結算文字</button>
+</section>
+</div>
+<section id="balances-section" class="card"><h2>每人收支</h2><ul id="balances" class="list"></ul></section>
+<section class="card"><h2>已記錄的轉帳</h2><ul id="payments" class="list"></ul></section>
+</div>
+</main>
+<div id="dock" class="dock" hidden><button type="button" class="primary" id="compose">＋ 記一筆</button></div>
+<div id="sheet" class="sheet" hidden>
+<div class="sheet-inner">
+<div class="row spread">
+<div><small id="sheet-book"></small><h2 id="entry-heading">記一筆</h2></div>
+<button type="button" id="close-sheet">關閉</button>
+</div>
+<p id="sheet-status" role="status" hidden></p>
+<form id="entry" class="card stack" autocomplete="off">
+<label>類別<select name="category" required></select></label>
+<label id="item-field" hidden>項目<select name="item"></select></label>
+<label id="custom-item-field">項目名稱<input name="title" maxlength="100" placeholder="例如：晚餐"></label>
+<label>付款幣別<select name="paidCurrency"></select></label>
+<label id="amount-label">總金額<input name="amount" type="number" inputmode="decimal" required max="100000000"></label>
+<label id="fx-field" hidden><span id="fx-label"></span><input name="rate" type="number" inputmode="decimal" min="0.000000000001" step="any" placeholder="例如 0.22"></label>
+<p id="fx-preview" class="muted" aria-live="polite" hidden></p>
+<label>付款人<select name="payer" required></select></label>
+<label>日期<input name="date" type="date" required></label>
+<label>分攤方式<select name="mode"><option value="equal">平均分攤</option><option value="exact">自訂金額</option></select></label>
+<fieldset><legend id="share-legend">分攤成員</legend><div id="shares" class="stack"></div><p id="share-hint" class="muted"></p><p id="share-diff" class="field-error" hidden></p></fieldset>
+<button class="primary" id="save-entry">儲存支出</button>
+</form>
+</div>
+</div>
+<script>
+'use strict';
+
+const VIEW_KEY = 'splitbook.view';
+const expenseCategories = new Map([
+  ['交通費', ['高鐵', '火車', 'Uber', '計程車', '捷運', '公車', '機票', '租車', '停車費', '油錢', '過路費']],
+  ['購物', ['伴手禮', '服飾', '美妝', '日用品', '紀念品']],
+  ['餐飲', ['早餐', '午餐', '晚餐', '點心', '飲料', '宵夜']],
+  ['住宿', ['飯店', '民宿', '住宿稅']],
+  ['娛樂', ['門票', '活動費', '表演', '導覽']],
+  ['其他', []]
+]);
+const CUSTOM_ITEM = '__custom__';
+
+function expenseItem(category, item, customTitle) {
+  const title = (item === CUSTOM_ITEM ? customTitle : item).trim();
+  if (!expenseCategories.has(category) || !title ||
+      (item !== CUSTOM_ITEM && !expenseCategories.get(category).includes(item))) {
+    throw Error('請選擇類別並填寫項目。');
+  }
+  return {category, title};
+}
+
+const currencies = ['TWD', 'JPY', 'KRW', 'USD', 'EUR', 'HKD', 'GBP', 'CNY', 'THB'];
+const unit = currency => ['JPY', 'KRW'].includes(currency) ? 1 : 100;
+const money = (value, currency) => new Intl.NumberFormat('zh-TW', {
+  style: 'currency', currency, currencyDisplay: 'code',
+  minimumFractionDigits: 0, maximumFractionDigits: unit(currency) === 1 ? 0 : 2
+}).format(value / unit(currency));
+
+function majorAmount(value, currency) {
+  const scale = unit(currency);
+  if (scale === 1) return String(value);
+  const whole = Math.trunc(value / scale);
+  const fraction = Math.abs(value % scale);
+  if (!fraction) return String(whole);
+  return whole + '.' + String(fraction).padStart(2, '0').replace(/0$/, '');
+}
+
+function minorAmount(raw, currency) {
+  const parts = /^(\d+)(?:\.(\d{1,2}))?$/.exec(raw.startsWith(".") ? "0" + raw : raw);
+  if (!parts || (unit(currency) === 1 && parts[2])) throw Error('請輸入符合幣別的小數位數。');
+  const value = Number(parts[1]) * unit(currency) + Number((parts[2] || '').padEnd(2, '0'));
+  if (!Number.isSafeInteger(value) || value > 100000000 * unit(currency)) throw Error('金額超出範圍。');
+  return value;
+}
+
+function convertedAmount(original, currency, rate, base) {
+  if (!Number.isFinite(rate) || rate <= 0) throw Error('請輸入大於零的換算匯率。');
+  const amount = Math.round(original / unit(currency) * rate * unit(base));
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 100000000 * unit(base)) {
+    throw Error('換算後的金額須大於零，且不可超過金額上限。');
+  }
+  return amount;
+}
+
+function equalShares(amount, ids) {
+  const base = Math.floor(amount / ids.length);
+  const remainder = amount % ids.length;
+  return ids.map((id, index) => ({ id, amount: base + Number(index < remainder) }));
+}
+
+function calculate(book) {
+  const people = new Map(book.members.map(({id}) => [id, {id, paid: 0, share: 0, balance: 0}]));
+  let total = 0;
+  for (const expense of book.expenses) {
+    total += expense.amount;
+    people.get(expense.payer).paid += expense.amount;
+    for (const share of expense.shares) people.get(share.id).share += share.amount;
+  }
+  for (const person of people.values()) person.balance = person.paid - person.share;
+  for (const payment of book.payments) {
+    people.get(payment.from).balance += payment.amount;
+    people.get(payment.to).balance -= payment.amount;
+  }
+  const debtors = [...people.values()].filter(p => p.balance < 0)
+    .map(p => ({id: p.id, amount: -p.balance})).sort((a,b) => b.amount - a.amount);
+  const creditors = [...people.values()].filter(p => p.balance > 0)
+    .map(p => ({id: p.id, amount: p.balance})).sort((a,b) => b.amount - a.amount);
+  const transfers = [];
+  let debtor = 0, creditor = 0;
+  while (debtor < debtors.length && creditor < creditors.length) {
+    const from = debtors[debtor], to = creditors[creditor];
+    const amount = Math.min(from.amount, to.amount);
+    transfers.push({from: from.id, to: to.id, amount});
+    from.amount -= amount;
+    to.amount -= amount;
+    if (from.amount === 0) debtor++;
+    if (to.amount === 0) creditor++;
+  }
+  return {total, people: [...people.values()], transfers};
+}
+
+function validate(data) {
+  const fail = () => { throw Error('這份備份格式不正確，請選擇程式匯出的 JSON。'); };
+  const word = value => typeof value === 'string' && value.trim().length > 0;
+  const records = (items, check) => {
+    if (!Array.isArray(items) || !items.every(item => item && word(item.id) && check(item))) fail();
+    if (new Set(items.map(item => item.id)).size !== items.length) fail();
+  };
+  if (data?.version !== 1) fail();
+  records(data.books, book => {
+    if (!word(book.title) || !currencies.includes(book.currency)) return false;
+    records(book.members, member => word(member.name) &&
+      (member.inactive === undefined || typeof member.inactive === 'boolean'));
+    const ids = new Set(book.members.map(member => member.id));
+    const amount = value => Number.isSafeInteger(value) && value >= 0 && value <= 100000000 * unit(book.currency);
+    const date = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    records(book.expenses, e => {
+      if (!word(e.title) || !date(e.date) || !ids.has(e.payer) || !amount(e.amount) ||
+          !e.amount || !['equal','exact'].includes(e.mode) ||
+          (e.category !== undefined && !expenseCategories.has(e.category))) return false;
+      if (e.fx !== undefined) {
+        const fx = e.fx;
+        if (!fx || !currencies.includes(fx.currency) || fx.currency === book.currency ||
+            !Number.isSafeInteger(fx.original) || fx.original <= 0 || fx.original > 100000000 * unit(fx.currency)) return false;
+        try {
+          if (convertedAmount(fx.original, fx.currency, fx.rate, book.currency) !== e.amount) return false;
+        } catch { return false; }
+      }
+      records(e.shares, s => ids.has(s.id) && amount(s.amount));
+      return e.shares.length > 0 && e.shares.reduce((sum,s) => sum + s.amount, 0) === e.amount;
+    });
+    records(book.payments, p => ids.has(p.from) && ids.has(p.to) && p.from !== p.to &&
+      amount(p.amount) && p.amount > 0 && date(p.date));
+    return Number.isSafeInteger([...book.expenses, ...book.payments].reduce((sum, item) => sum + item.amount, 0));
+  });
+  return data;
+}
+
+const $ = id => document.getElementById(id);
+const field = (form, name) => form.elements.namedItem(name);
+const entry = $('entry');
+let state = {version: 1, active: null, books: []};
+let editing = null;
+let loadFailed = false;
+let showNewBook = false;
+let inBook = false;
+let bootError = '';
+let bootPromise;
+
+function status(message, error = false) {
+  for (const el of [$('status'), $('sheet-status')]) {
+    el.textContent = message;
+    el.classList.toggle('error', error);
+    el.hidden = !message;
+  }
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: 'same-origin',
+    headers: {'Content-Type': 'application/json'},
+    ...options
+  });
+  const text = await response.text();
+  let body = null;
+  if (text) {
+    try { body = JSON.parse(text); }
+    catch { body = null; }
+  }
+  if (!response.ok) throw Error(body?.error || '無法連線到帳本。');
+  return body;
+}
+
+function rememberView() {
+  try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({active: state.active, inBook})); }
+  catch { /* 隱私模式仍可使用，只是重新整理後回到帳本列表。 */ }
+}
+
+function applyBooks(books, activeId = state.active) {
+  const active = books.some(book => book.id === activeId) ? activeId : null;
+  state = {version: 1, active, books};
+  if (!state.active) inBook = false;
+}
+
+async function boot() {
+  try {
+    await api('/api/session', {method: 'POST'});
+    const join = location.pathname.match(/^\/join\/([A-Za-z0-9_-]+)$/);
+    let joinedId = null;
+    let joinError = '';
+    if (join) {
+      try {
+        const result = await api('/api/join/' + join[1], {method: 'POST'});
+        joinedId = result.book.id;
+      } catch (error) {
+        joinError = error.message;
+      }
+      history.replaceState(null, '', '/');
+    }
+    applyBooks(await api('/api/books').then(data => data.books), joinedId);
+    let view = null;
+    if (!joinedId) {
+      try { view = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); }
+      catch { view = null; }
+    }
+    if (joinedId) {
+      inBook = true;
+      const title = state.books.find(book => book.id === joinedId)?.title || '這本帳';
+      status('已加入「' + title + '」。這個連結只能開啟這本帳。');
+    } else if (view?.inBook && view.active && state.books.some(book => book.id === view.active)) {
+      state = {...state, active: view.active};
+      inBook = true;
+    }
+    loadFailed = false;
+    rememberView();
+    if (joinError) status(joinError, true);
+  } catch (error) {
+    loadFailed = true;
+    bootError = error.message || '無法連線到帳本。';
+    status(bootError, true);
+  }
+  render(true);
+}
+
+const active = () => state.books.find(book => book.id === state.active) || state.books[0];
+const id = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+function today() {
+  const date = new Date();
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0,10);
+}
+
+async function updateBook(op, message) {
+  await bootPromise;
+  if (loadFailed) {
+    status(bootError || '無法連線到帳本。', true);
+    return false;
+  }
+  try {
+    const book = await api('/api/books/' + encodeURIComponent(active().id) + '/ops', {
+      method: 'POST',
+      body: JSON.stringify(op)
+    });
+    const books = state.books.map(item => item.id === book.id ? book : item);
+    applyBooks(books, state.active);
+    rememberView();
+    status(message);
+    return true;
+  } catch (error) {
+    status(error.message, true);
+    return false;
+  }
+}
+
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text != null) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+function button(text, action) {
+  const element = node('button', text);
+  element.type = 'button';
+  element.addEventListener('click', action);
+  return element;
+}
+function drawList(id, items, empty, renderItem) {
+  $(id).replaceChildren(...(items.length ? items.map(renderItem) : [node('li', empty, 'muted')]));
+}
+
+function fillItems(preferred = '') {
+  const category = field(entry, 'category').value;
+  const items = expenseCategories.get(category) || [];
+  const item = field(entry, 'item');
+  item.replaceChildren(
+    new Option('請選擇項目', ''),
+    ...items.map(value => new Option(value, value)),
+    new Option('自訂項目', CUSTOM_ITEM)
+  );
+  item.value = !items.length ? CUSTOM_ITEM :
+    items.includes(preferred) ? preferred : preferred ? CUSTOM_ITEM : '';
+  syncItemFields();
+}
+
+function syncItemFields() {
+  const category = field(entry, 'category').value;
+  const item = field(entry, 'item');
+  const title = field(entry, 'title');
+  const hasItems = Boolean(expenseCategories.get(category)?.length);
+  $('item-field').hidden = !hasItems;
+  item.disabled = !hasItems;
+  item.required = hasItems;
+  const custom = item.value === CUSTOM_ITEM;
+  $('custom-item-field').hidden = !custom;
+  title.disabled = !custom;
+  title.required = custom;
+}
+
+function fillEntry(expense) {
+  const book = active();
+  editing = expense?.id || null;
+  $('entry-heading').textContent = editing ? '編輯支出' : '記一筆';
+  $('sheet-book').textContent = book.title;
+  $('amount-label').firstChild.textContent = '總金額（' + book.currency + '）';
+  const category = field(entry, 'category');
+  category.replaceChildren(
+    new Option('請選擇類別', ''),
+    ...[...expenseCategories.keys()].map(value => new Option(value, value))
+  );
+  category.value = expense ? expense.category || '其他' : '';
+  field(entry, 'title').value = expense?.title || '';
+  fillItems(expense?.title || '');
+  field(entry, 'date').value = expense?.date || today();
+  const amount = field(entry, 'amount');
+  const paidCurrency = field(entry, 'paidCurrency');
+  paidCurrency.replaceChildren(...currencies.map(currency => new Option(currency, currency)));
+  paidCurrency.value = expense?.fx?.currency || book.currency;
+  field(entry, 'rate').value = expense?.fx?.rate ?? '';
+  amount.value = expense ? majorAmount(expense.fx?.original ?? expense.amount, paidCurrency.value) : '';
+  syncCurrency();
+  const payer = field(entry, 'payer');
+  const historicalName = person => person.name + (person.inactive ? '（已停用）' : '');
+  payer.replaceChildren(...book.members.filter(person => !person.inactive || expense?.payer === person.id)
+    .map(person => new Option(historicalName(person), person.id)));
+  if (expense) payer.value = expense.payer;
+  field(entry, 'mode').value = expense?.mode || 'equal';
+  $('shares').replaceChildren(...book.members.filter(person => !person.inactive ||
+    expense?.shares.some(share => share.id === person.id)).map(person => {
+    const share = expense?.shares.find(s => s.id === person.id);
+    const row = node('div', null, 'share');
+    const check = node('input');
+    check.type = 'checkbox';
+    check.id = 'share-' + person.id;
+    check.value = person.id;
+    check.checked = expense ? Boolean(share) : true;
+    const name = node('label', historicalName(person));
+    name.htmlFor = check.id;
+    const custom = node('input');
+    custom.type = 'number';
+    custom.inputMode = 'decimal';
+    custom.min = '0';
+    custom.step = unit(book.currency) === 1 ? '1' : '0.01';
+    custom.setAttribute('aria-label', person.name + ' 的分攤金額');
+    custom.value = share ? majorAmount(share.amount, book.currency) : '';
+    row.dataset.fixed = expense?.mode === 'exact' && share ? '1' : '';
+    const pin = node('button', '固定');
+    pin.type = 'button';
+    pin.className = 'pin';
+    pin.hidden = true;
+    pin.setAttribute('aria-label', '解除' + person.name + '的固定');
+    pin.addEventListener('click', () => {
+      row.dataset.fixed = '';
+      syncShares(null);
+    });
+    row.append(check, name, custom, pin);
+    return row;
+  }));
+  $('save-entry').disabled = book.members.length === 0;
+  syncShares(null);
+}
+
+function shareParts(row) {
+  return {
+    row,
+    check: row.querySelector('[type=checkbox]'),
+    amount: row.querySelector('[type=number]'),
+    pin: row.querySelector('.pin')
+  };
+}
+
+function tryMinor(raw, currency) {
+  try { return minorAmount(String(raw).trim(), currency); }
+  catch { return null; }
+}
+
+function setShareBalance(ok, message) {
+  $('share-diff').hidden = !message;
+  $('share-diff').textContent = message || '';
+  $('save-entry').disabled = !active()?.members.length || !ok;
+}
+
+function writeShare(row, minor, currency, source) {
+  if (row.amount === source) return;
+  const text = majorAmount(minor, currency);
+  if (row.amount.value !== text) row.amount.value = text;
+}
+
+function syncCurrency() {
+  const base = active().currency;
+  const currency = field(entry, 'paidCurrency').value;
+  const amount = field(entry, 'amount');
+  const rate = field(entry, 'rate');
+  const foreign = currency !== base;
+  amount.step = amount.min = unit(currency) === 1 ? '1' : '0.01';
+  $('amount-label').firstChild.textContent = '原付款金額（' + currency + '）';
+  $('fx-label').textContent = '換算匯率：1 ' + currency + ' 等於多少 ' + base;
+  $('share-legend').textContent = '分攤成員（' + base + '）';
+  $('fx-field').hidden = !foreign;
+  rate.disabled = !foreign;
+  rate.required = foreign;
+}
+
+function expenseAmount(book) {
+  const currency = field(entry, 'paidCurrency').value;
+  const original = minorAmount(field(entry, 'amount').value.trim(), currency);
+  if (!original) throw Error('支出金額須大於零。');
+  if (currency === book.currency) return {amount: original};
+  const rate = Number(field(entry, 'rate').value);
+  return {amount: convertedAmount(original, currency, rate, book.currency), fx: {currency, original, rate}};
+}
+
+function syncShares(source) {
+  const book = active();
+  let total = null;
+  let amountError = '';
+  try { total = expenseAmount(book).amount; }
+  catch (error) { amountError = error.message; }
+  const foreign = field(entry, 'paidCurrency').value !== book.currency;
+  $('fx-preview').hidden = !foreign;
+  $('fx-preview').textContent = total ? '換算後 ' + money(total, book.currency) : amountError;
+
+  const mode = field(entry, 'mode').value;
+  const rows = [...$('shares').children].map(shareParts);
+  const selected = rows.filter(row => row.check.checked);
+  const exact = mode === 'exact';
+  if (source && exact) {
+    const typed = tryMinor(source.value, active().currency);
+    if (typed == null) {
+      rows.forEach(row => {
+        const show = exact && row.check.checked;
+        row.amount.hidden = !show;
+        row.amount.disabled = !show;
+        row.amount.required = show;
+        row.pin.hidden = true;
+      });
+      $('share-hint').textContent = '請輸入有效的分攤金額。';
+      setShareBalance(false, '');
+      return;
+    }
+    const typedRow = source.closest('.share');
+    if (selected.length === 2) {
+      selected.forEach(row => { row.row.dataset.fixed = row.row === typedRow ? '1' : ''; });
+    } else if (selected.length > 2) typedRow.dataset.fixed = '1';
+  }
+  rows.forEach(row => {
+    const show = exact && row.check.checked;
+    row.amount.hidden = !show;
+    row.amount.disabled = !show;
+    row.amount.required = show;
+    row.pin.hidden = !(show && selected.length >= 3 && row.row.dataset.fixed === '1');
+  });
+  if (!exact) {
+    $('share-hint').textContent = selected.length
+      ? '由 ' + selected.length + ' 人平均分攤。沒參與的人取消勾選。'
+      : '請至少保留一位分攤成員。';
+    setShareBalance(selected.length > 0 && Boolean(total), '');
+    return;
+  }
+  $('share-hint').textContent = selected.length >= 3
+    ? '手動輸入的金額會固定，其餘已勾選的人平分剩下的金額。點「固定」可解除。'
+    : (selected.length === 2 ? '改其中一人的金額，另一人會自動補上差額。' : '請至少保留一位分攤成員。');
+  if (!selected.length) {
+    setShareBalance(false, '');
+    return;
+  }
+  const currency = active().currency;
+  if (!total) {
+    setShareBalance(false, '');
+    return;
+  }
+  const fixed = selected.filter(row => row.row.dataset.fixed === '1');
+  const open = selected.filter(row => row.row.dataset.fixed !== '1');
+  if (!fixed.length) {
+    const parts = equalShares(total, selected.map(row => row.check.value));
+    selected.forEach((row, index) => writeShare(row, parts[index].amount, currency, source));
+    const actual = selected.map(row => tryMinor(row.amount.value, currency));
+    const sum = actual.some(value => value == null) ? null : actual.reduce((totalSum, value) => totalSum + value, 0);
+    setShareBalance(sum === total, sum == null || sum === total ? '' : '差額 ' + money(Math.abs(total - sum), currency));
+    return;
+  }
+  const fixedValues = fixed.map(row => tryMinor(row.amount.value, currency));
+  if (fixedValues.some(value => value == null)) {
+    setShareBalance(false, '');
+    return;
+  }
+  const fixedSum = fixedValues.reduce((sum, value) => sum + value, 0);
+  const rest = total - fixedSum;
+  if (rest < 0 || (!open.length && rest !== 0)) {
+    open.forEach(row => writeShare(row, 0, currency, source));
+    setShareBalance(false, '差額 ' + money(Math.abs(rest), currency));
+    return;
+  }
+  if (open.length) {
+    const parts = equalShares(rest, open.map(row => row.check.value));
+    open.forEach((row, index) => writeShare(row, parts[index].amount, currency, source));
+  }
+  setShareBalance(true, '');
+}
+
+function closeSheet() {
+  $('sheet').hidden = true;
+  document.body.classList.remove('sheet-open');
+  $('dock').hidden = !inBook || !active();
+  if (inBook && active()) fillEntry();
+}
+
+function openSheet(expense) {
+  const book = active();
+  if (!book) return;
+  if (!expense && !book.members.some(person => !person.inactive)) {
+    status('請先加入或恢復一位成員，再記一筆。', true);
+    const name = field($('add-member'), 'name');
+    name.focus();
+    name.scrollIntoView({block: 'center'});
+    return;
+  }
+  if (!$('status').classList.contains('error')) status('');
+  fillEntry(expense || null);
+  $('sheet').hidden = false;
+  document.body.classList.add('sheet-open');
+  $('dock').hidden = true;
+  field(entry, 'category').focus();
+}
+
+function render(reset = false) {
+  const book = inBook ? active() : null;
+  $('page-title').textContent = book?.title || '共用記帳本';
+  document.title = $('page-title').textContent;
+  $('back-home').hidden = !book;
+  $('share-book').hidden = !book;
+  $('books').replaceChildren(...(state.books.length ? state.books.map(b => {
+    const link = button(b.title, () => {
+      state = {...state, active: b.id};
+      inBook = true;
+      rememberView();
+      render(true);
+      $('back-home').focus();
+    });
+    link.className = 'book-link';
+    link.append(node('small', '結算幣別 ' + b.currency));
+    const remove = button('刪除', () => removeBook(b));
+    remove.className = 'remove-action';
+    remove.setAttribute('aria-label', '刪除帳本 ' + b.title);
+    const row = node('div', null, 'book-row');
+    row.append(link);
+    if (b.role === 'owner') row.append(remove);
+    return row;
+  }) : [node('p', '還沒有帳本。', 'muted')]));
+  $('export').disabled = !state.books.length;
+  $('book').hidden = !book;
+  $('library').hidden = Boolean(book);
+  $('new-book').hidden = Boolean(book) || !showNewBook;
+  if (!book) {
+    closeSheet();
+    return;
+  }
+  if (reset) closeSheet();
+  else $('dock').hidden = !$('sheet').hidden;
+  $('members').replaceChildren(...(book.members.length
+    ? book.members.map(person => {
+      const row = node('div', null, 'row chip member-row');
+      const edit = button('編輯', () => renameMember(person));
+      edit.setAttribute('aria-label', '編輯成員 ' + person.name);
+      const linked = memberHasRecords(book, person.id);
+      const action = person.inactive ? '恢復' : linked ? '停用' : '刪除';
+      const manage = button(action, () => changeMemberStatus(person));
+      manage.setAttribute('aria-label', action + '成員 ' + person.name);
+      if (action === '刪除') manage.className = 'remove-action';
+      row.append(node('span', person.name + (person.inactive ? '（已停用）' : '')), edit, manage);
+      return row;
+    })
+    : [node('span', '還沒有成員。', 'muted')]));
+  const name = memberId => book.members.find(member => member.id === memberId).name;
+  const format = amount => money(amount, book.currency);
+  const summary = calculate(book);
+  const owed = summary.transfers.reduce((sum, transfer) => sum + transfer.amount, 0);
+  const transferText = transfer => name(transfer.from) + ' → ' + name(transfer.to) + ' · ' + format(transfer.amount);
+  $('total').textContent = format(summary.total);
+  $('owed').textContent = format(owed);
+  $('transfer-help').hidden = summary.transfers.length === 0;
+  drawList('expenses', [...book.expenses].sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)),
+    '還沒有支出。', expense => {
+      const li = node('li');
+      const main = node('div', null, 'item-top');
+      main.append(node('strong', expense.title), node('strong', format(expense.amount)));
+      const detail = node('small', [expense.date, expense.category, name(expense.payer) + ' 付款'].filter(Boolean).join(' · '));
+      if (expense.fx) {
+        const {currency, original, rate} = expense.fx;
+        detail.textContent += ' · 原付 ' + money(original, currency) +
+          '（1 ' + currency + ' = ' + rate + ' ' + book.currency + '）';
+      }
+      const shares = node('div', expense.shares.map(s => name(s.id) + ' ' + format(s.amount)).join('、'), 'muted');
+      const actions = node('div', null, 'actions');
+      actions.append(button('編輯', () => openSheet(expense)),
+        button('刪除', async () => {
+          if (!confirm('刪除「' + expense.title + '」？')) return;
+          if (await updateBook({op: 'delete-expense', id: expense.id}, '已刪除支出。')) render(editing === expense.id);
+        }));
+      li.append(main, detail, shares, actions);
+      return li;
+    });
+  drawList('balances', summary.people, '先加入成員。', person => {
+    const li = node('li');
+    const balance = person.balance === 0 ? '已平衡' :
+      (person.balance > 0 ? '應收 ' : '應付 ') + format(Math.abs(person.balance));
+    li.append(node('strong', name(person.id) + ' · ' + balance),
+      node('div', '代墊 ' + format(person.paid) + ' ／ 分攤 ' + format(person.share), 'muted'));
+    return li;
+  });
+  drawList('transfers', summary.transfers, '目前沒有待轉金額。', transfer => {
+    const li = node('li', null, 'transfer');
+    const who = node('div', null, 'who');
+    who.append(node('span', name(transfer.from)), node('span', '→', 'arrow'), node('span', name(transfer.to)));
+    const form = node('form', null, 'pay');
+    const amountLabel = node('label', '這次轉出');
+    const input = node('input');
+    input.type = 'number';
+    input.inputMode = 'decimal';
+    input.required = true;
+    input.min = unit(book.currency) === 1 ? '1' : '0.01';
+    input.step = input.min;
+    input.value = majorAmount(transfer.amount, book.currency);
+    input.setAttribute('aria-label', name(transfer.from) + ' 轉給 ' + name(transfer.to) + ' 的金額');
+    amountLabel.append(input);
+    const submit = node('button', '記錄已轉');
+    submit.className = 'primary';
+    form.append(amountLabel, submit);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      try {
+        const amount = minorAmount(input.value.trim(), book.currency);
+        if (!amount || amount > transfer.amount) throw Error('轉帳金額須大於零，且不能超過這筆待轉金額。');
+        if (await updateBook({op: 'add-payment', payment: {from: transfer.from, to: transfer.to, id: id(), date: today(), amount}}, '已記錄轉帳。')) render();
+      } catch (error) { status(error.message, true); }
+    });
+    li.append(who, node('p', format(transfer.amount), 'transfer-amount'), form);
+    return li;
+  });
+  drawList('payments', [...book.payments].reverse(), '還沒有轉帳紀錄。', payment => {
+    const li = node('li');
+    li.append(node('div', payment.date + ' · ' + transferText(payment)), button('撤銷', async () => {
+      if (!confirm('撤銷這筆轉帳紀錄？')) return;
+      if (await updateBook({op: 'delete-payment', id: payment.id}, '已撤銷轉帳。')) render();
+    }));
+    return li;
+  });
+  $('copy').onclick = async () => {
+    const lines = [book.title + '｜分帳結算', '總支出 ' + format(summary.total), '還要轉 ' + format(owed), '建議轉帳',
+      ...(summary.transfers.length ? summary.transfers.map(transferText) : ['目前沒有待轉金額。'])];
+    const content = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(content);
+      status('已複製結算文字。');
+    } catch {
+      prompt('複製以下結算文字', content);
+    }
+  };
+}
+
+async function removeBook(book) {
+  if (book.role !== 'owner') return status('只有帳本擁有者可以刪除帳本。', true);
+  const message = '確定刪除「' + book.title + '」？\n' +
+    '整本帳的成員、' + book.expenses.length + ' 筆支出與 ' + book.payments.length + ' 筆轉帳將一併刪除。';
+  if (!confirm(message)) return;
+  try {
+    await api('/api/books/' + encodeURIComponent(book.id), {method: 'DELETE'});
+  } catch (error) {
+    status(error.message, true);
+    return;
+  }
+  const books = state.books.filter(item => item.id !== book.id);
+  const active = state.active === book.id ? null : state.active;
+  applyBooks(books, active);
+  inBook = false;
+  rememberView();
+  status('已刪除帳本。');
+  render(true);
+  $('show-new-book').focus();
+}
+
+function memberHasRecords(book, id) {
+  return book.expenses.some(expense => expense.payer === id || expense.shares.some(share => share.id === id)) ||
+    book.payments.some(payment => payment.from === id || payment.to === id);
+}
+
+async function changeMemberStatus(person) {
+  const linked = memberHasRecords(active(), person.id);
+  const action = person.inactive ? '恢復' : linked ? '停用' : '刪除';
+  const detail = action === '停用' ? ' 既有支出、轉帳與待結算餘額會保留。' : '';
+  if (action !== '恢復' && !confirm('確定' + action + '「' + person.name + '」？' + detail)) return;
+  const op = action === '刪除'
+    ? {op: 'delete-member', id: person.id}
+    : {op: 'set-member-inactive', id: person.id, inactive: action === '停用'};
+  if (!await updateBook(op, '已' + action + '成員。')) return;
+  render(true);
+  field($('add-member'), 'name').focus();
+}
+
+async function renameMember(person) {
+  const input = prompt('編輯成員名稱', person.name);
+  if (input === null) return;
+  const name = input.trim();
+  if (!name || name.length > 40) return status('成員名稱須為 1 到 40 字。', true);
+  if (active().members.some(member => member.id !== person.id && member.name === name)) {
+    return status('這個名稱已經有成員使用。', true);
+  }
+  const draft = readDraft();
+  if (await updateBook({op: 'rename-member', id: person.id, name}, '已更新成員名稱。')) {
+    render();
+    restoreDraft(draft);
+    [...$('members').querySelectorAll('button')].find(edit =>
+      edit.getAttribute('aria-label') === '編輯成員 ' + name)?.focus();
+  }
+}
+
+function showTitleError() {
+  const input = $('book-title');
+  $('title-error').hidden = false;
+  input.setAttribute('aria-invalid', 'true');
+  input.focus();
+}
+async function createBook(event) {
+  event.preventDefault();
+  const form = $('new-book');
+  const input = $('book-title');
+  const title = input.value.trim();
+  if (!title) {
+    showTitleError();
+    return;
+  }
+  if (createBook.lock) return;
+  createBook.lock = true;
+  try {
+    await bootPromise;
+    if (loadFailed) return status(bootError || '無法連線到帳本。', true);
+    $('title-error').hidden = true;
+    input.removeAttribute('aria-invalid');
+    const book = await api('/api/books', {
+      method: 'POST',
+      body: JSON.stringify({title, currency: field(form, 'currency').value})
+    });
+    applyBooks([...state.books, book], book.id);
+    showNewBook = false;
+    inBook = true;
+    form.reset();
+    rememberView();
+    status('已建立帳本。');
+    render(true);
+    field($('add-member'), 'name').focus();
+  } catch (error) {
+    status(error.message, true);
+  } finally {
+    createBook.lock = false;
+  }
+}
+$('new-book').addEventListener('submit', createBook);
+$('create-book').addEventListener('click', createBook);
+$('book-title').addEventListener('input', () => {
+  if (!$('book-title').value.trim()) return;
+  $('title-error').hidden = true;
+  $('book-title').removeAttribute('aria-invalid');
+});
+function openImport() {
+  const input = $('file');
+  input.value = '';
+  input.click();
+}
+$('import-bar').addEventListener('click', openImport);
+$('show-new-book').onclick = () => {
+  showNewBook = true;
+  $('new-book').hidden = false;
+  $('title-error').hidden = true;
+  $('book-title').removeAttribute('aria-invalid');
+  $('book-title').focus();
+};
+$('back-home').onclick = () => {
+  inBook = false;
+  showNewBook = false;
+  status('');
+  rememberView();
+  render(true);
+  $('show-new-book').focus();
+};
+$('share-book').onclick = async () => {
+  const book = active();
+  if (!book) return;
+  try {
+    const {token} = await api('/api/books/' + encodeURIComponent(book.id) + '/invite');
+    const url = location.origin + '/join/' + token;
+    try {
+      await navigator.clipboard.writeText(url);
+      status('已複製這本帳的邀請連結。對方打開後只能編輯這本帳。');
+    } catch {
+      prompt('把這個邀請連結傳給朋友。對方只能開啟這本帳。', url);
+    }
+  } catch (error) {
+    status(error.message, true);
+  }
+};
+$('add-member').onsubmit = async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const name = field(form, 'name').value.trim();
+  if (!name || active().members.some(person => person.name === name)) {
+    return status('請輸入未使用的成員名稱。', true);
+  }
+  const draft = readDraft();
+  const newMember = {id: id(), name};
+  if (await updateBook({op: 'add-member', member: newMember}, '已加入成員。')) {
+    form.reset();
+    render();
+    restoreDraft(draft, newMember.id);
+    if (active().members.length === 1) field($('add-member'), 'name').focus();
+  }
+};
+
+function readDraft() {
+  return {
+    editing,
+    category: field(entry, 'category').value,
+    item: field(entry, 'item').value,
+    values: ['title','date','paidCurrency','rate','amount','payer','mode'].map(name => [name, field(entry, name).value]),
+    shares: new Map([...$('shares').children].map(row => {
+      const parts = shareParts(row);
+      return [parts.check.value, [parts.check.checked, parts.amount.value, row.dataset.fixed || '']];
+    }))
+  };
+}
+function restoreDraft(draft, addedId) {
+  fillEntry(active().expenses.find(e => e.id === draft.editing));
+  field(entry, 'category').value = draft.category;
+  fillItems();
+  field(entry, 'item').value = draft.item;
+  syncItemFields();
+  for (const [name, value] of draft.values) {
+    if (name !== 'payer' || value) field(entry, name).value = value;
+  }
+  for (const row of $('shares').children) {
+    const parts = shareParts(row);
+    const previous = draft.shares.get(parts.check.value);
+    if (previous) {
+      parts.check.checked = previous[0];
+      parts.amount.value = previous[1];
+      row.dataset.fixed = previous[2] || '';
+    }
+    if (parts.check.value === addedId && draft.editing) parts.check.checked = false;
+  }
+  syncCurrency();
+  syncShares(null);
+}
+$('close-sheet').onclick = () => closeSheet();
+$('compose').onclick = () => openSheet();
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('sheet').hidden) closeSheet();
+});
+entry.addEventListener('input', event => {
+  const source = event.target.closest?.('#shares') && event.target.type === 'number' ? event.target : null;
+  if (event.target.name === 'amount' || source || event.target.name === 'mode' || event.target.name === 'rate') syncShares(source);
+});
+entry.addEventListener('change', event => {
+  if (event.target.name === 'category') fillItems();
+  if (event.target.name === 'item') syncItemFields();
+  if (event.target.name === 'paidCurrency') {
+    const book = active();
+    const currency = event.target.value;
+    const lastRate = [...book.expenses].reverse().find(expense => expense.fx?.currency === currency)?.fx.rate;
+    field(entry, 'rate').value = currency === book.currency ? '' : lastRate ?? '';
+    syncCurrency();
+  }
+  const source = event.target.closest?.('#shares') && event.target.type === 'number' ? event.target : null;
+  syncShares(source);
+});
+entry.onsubmit = async event => {
+  event.preventDefault();
+  const book = active();
+  try {
+    const description = expenseItem(field(entry, 'category').value,
+      field(entry, 'item').value, field(entry, 'title').value);
+    const payment = expenseAmount(book);
+    const {amount} = payment;
+    if ($('save-entry').disabled) return;
+    const selected = [...$('shares').children].map(shareParts).filter(row => row.check.checked);
+    if (!selected.length) throw Error('請至少選一位分攤成員。');
+    const mode = field(entry, 'mode').value;
+    const shares = mode === 'equal' ? equalShares(amount, selected.map(row => row.check.value)) :
+      selected.map(row => ({id: row.check.value, amount: minorAmount(row.amount.value.trim(), book.currency)}));
+    if (shares.some(share => mode === 'exact' && share.amount < 0)) throw Error('分攤金額不可為負。');
+    if (shares.reduce((sum, share) => sum + share.amount, 0) !== amount) throw Error('每人分攤的金額加總須等於總金額。');
+    const expense = {id: editing || id(), ...description, date: field(entry,'date').value, ...payment, mode, shares, payer: field(entry,'payer').value};
+    if (await updateBook({op: 'upsert-expense', expense}, '已儲存支出。')) render(true);
+  } catch (error) { status(error.message, true); }
+};
+$('export').onclick = () => {
+  const backup = {
+    version: 1,
+    active: state.active,
+    books: state.books.map(({id: bookId, title, currency, members, expenses, payments}) =>
+      ({id: bookId, title, currency, members, expenses, payments}))
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], {type: 'application/json'}));
+  const link = node('a');
+  link.href = url;
+  link.download = 'splitbook-' + today() + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$('file').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    await bootPromise;
+    const imported = validate(JSON.parse(await file.text()));
+    if (state.books.length && !confirm('匯入會加入備份中的帳本。你建立的同一本帳會更新成備份內容。確定要繼續嗎？')) return;
+    const result = await api('/api/import', {method: 'POST', body: JSON.stringify(imported)});
+    const activeId = result.ids?.[imported.active] || imported.active;
+    applyBooks(result.books, activeId);
+    showNewBook = false;
+    inBook = false;
+    loadFailed = false;
+    rememberView();
+    status('已匯入備份。');
+    render(true);
+  } catch (error) { status(error instanceof SyntaxError ? '這個檔案不是有效的 JSON 備份。' : error.message, true); }
+};
+let refreshing = false;
+async function refreshRemote() {
+  if (refreshing || loadFailed || !$('sheet').hidden) return;
+  const focused = document.activeElement;
+  if (focused && focused !== document.body && !focused.closest('button')) return;
+  refreshing = true;
+  try {
+    const books = (await api('/api/books')).books;
+    if (JSON.stringify(books) === JSON.stringify(state.books)) return;
+    applyBooks(books, state.active);
+    render(false);
+  } catch { /* 下次重新整理或輪詢會再試。 */ }
+  finally { refreshing = false; }
+}
+setInterval(refreshRemote, 4000);
+window.addEventListener('focus', refreshRemote);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshRemote(); });
+bootPromise = boot();
+</script>
+</body>
+</html>
