@@ -318,6 +318,16 @@ async function api(path, options = {}) {
   return body;
 }
 
+function legacyBackup() {
+  try {
+    const saved = localStorage.getItem('splitbook.v1');
+    if (!saved) return null;
+    return validate(JSON.parse(saved));
+  } catch {
+    return null;
+  }
+}
+
 function rememberView() {
   try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({active: state.active, inBook})); }
   catch { /* 隱私模式仍可使用，只是重新整理後回到帳本列表。 */ }
@@ -364,7 +374,7 @@ async function boot() {
   } catch (error) {
     loadFailed = true;
     bootError = error.message || '無法連線到帳本。';
-    status(bootError, true);
+    status(legacyBackup() ? '這台瀏覽器還有舊帳本。請按「匯出備份」，再到新網站的「我的帳本」匯入。' : bootError, !legacyBackup());
   }
   render(true);
 }
@@ -692,7 +702,7 @@ function render(reset = false) {
     if (b.role === 'owner') row.append(remove);
     return row;
   }) : [node('p', '還沒有帳本。', 'muted')]));
-  $('export').disabled = !state.books.length;
+  $('export').disabled = !state.books.length && !legacyBackup();
   $('book').hidden = !book;
   $('library').hidden = Boolean(book);
   $('new-book').hidden = Boolean(book) || !showNewBook;
@@ -1037,12 +1047,13 @@ entry.onsubmit = async event => {
   } catch (error) { status(error.message, true); }
 };
 $('export').onclick = () => {
-  const backup = {
+  const backup = state.books.length ? {
     version: 1,
     active: state.active,
     books: state.books.map(({id: bookId, title, currency, members, expenses, payments}) =>
       ({id: bookId, title, currency, members, expenses, payments}))
-  };
+  } : legacyBackup();
+  if (!backup) return status('目前沒有可匯出的帳本。', true);
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], {type: 'application/json'}));
   const link = node('a');
   link.href = url;
